@@ -71,6 +71,24 @@
   .about { margin-top:36px; font-size:13px; line-height:1.55; opacity:.7; }
   .about h2 { font-size:15px; margin:0 0 6px; }
   .about p { margin:0 0 8px; }
+  .pay { display:none; }
+  body.paymode .link, body.paymode .hist, body.paymode .about, body.paymode #save, body.paymode #share { display:none; }
+  body.paymode.nopin #payPin { display:block; }
+  body.paymode:not(.nopin) #payAmt { display:block; }
+  body.paymode.nopin .style, body.paymode.nopin .acts, body.paymode.nopin .preview { display:none; }
+  .paystate { font-size:14px; font-weight:600; margin-top:8px; min-height:18px; }
+  .paystate.wait::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--orange); margin-right:8px; animation:blink 1s infinite; }
+  @keyframes blink { 50% { opacity:.2; } }
+  #paid { position:fixed; inset:0; z-index:20; background:#22A55B; display:none; align-items:center; justify-content:center; color:#fff; text-align:center; }
+  #paid.on { display:flex; animation:pin .35s ease-out; }
+  @keyframes pin { from { opacity:0; transform:scale(1.04); } }
+  #paid svg { width:min(46vw,260px); height:auto; fill:none; stroke:#fff; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; }
+  #paid circle { stroke-dasharray:340; stroke-dashoffset:340; animation:draw .6s .1s ease-out forwards; }
+  #paid path { stroke-dasharray:90; stroke-dashoffset:90; animation:draw .4s .6s ease-out forwards; }
+  @keyframes draw { to { stroke-dashoffset:0; } }
+  #paid .pt { font-size:clamp(32px,9vw,56px); font-weight:700; margin-top:24px; }
+  #paid .pa { font-size:clamp(20px,6vw,32px); font-weight:600; margin-top:8px; opacity:.9; }
+  #paid .pok { margin-top:40px; background:rgba(255,255,255,.2); color:#fff; padding:16px 40px; font-size:19px; }
   .err { color:#c0392b; font-size:13px; margin-top:4px; }
   .err:empty { display:none; }
   .sdbar { position:fixed; left:0; right:0; height:24px; z-index:11; pointer-events:none; background:var(--cream); }
@@ -85,6 +103,16 @@
 <div class="wrap">
   <div class="logo"><img id="hdrLogo" alt="shevdesk" height="34"><span>QR</span></div>
 
+  <div class="pay" id="payPin">
+    <label for="pin">PIN</label>
+    <div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><button class="paste sq" id="pinGo" aria-label="Войти"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+  </div>
+  <div class="pay" id="payAmt">
+    <label for="amount">Сумма, BYN</label>
+    <div class="row"><input id="amount" type="text" inputmode="decimal" autocomplete="off" placeholder="69"><button class="paste sq" id="amtGo" aria-label="Создать оплату"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="paystate" id="payState"></div>
+  </div>
+  <div class="link">
   <label for="url">Ссылка</label>
   <div class="row">
     <div class="urlbox">
@@ -92,6 +120,7 @@
     <div class="short" id="short"><span class="head"></span><span class="tail"></span></div>
     </div>
     <button class="paste sq" id="paste" title="Вставить" aria-label="Вставить из буфера"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></button>
+  </div>
   </div>
   <div class="err" id="err"></div>
 
@@ -125,6 +154,7 @@
 
 <div class="sdbar" id="sdtop"></div><div class="sdbar" id="sdbot"></div>
 <div id="full"><canvas id="big"></canvas><button class="x" id="close">✕</button></div>
+<div id="paid"><div class="pc"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><path d="M36 62l16 16 32-34"/></svg><div class="pt">Оплачено</div><div class="pa" id="paidAmt"></div><button class="pok" id="paidOk">Готово</button></div></div>
 
 <script src="qrcode.js"></script>
 <script>
@@ -184,7 +214,7 @@ const LOGO = { dark: logoImg('#222222'), white: logoImg('#FFFFFF') };
 document.getElementById('hdrLogo').src = LOGO.dark.src;
 
 function state() {
-  return { url: urlEl.value.trim(), amount: '', title: titleEl.value.trim() };
+  return { url: urlEl.value.trim(), amount: PAY.on && PAY.amount ? PAY.amount.replace('.', ',') : '', title: titleEl.value.trim(), foot: PAY.on && PAY.test ? 'Тестовый платёж bePaid' : '' };
 }
 
 function validUrl(s) {
@@ -275,7 +305,7 @@ function drawCard(canvas, W, H, st) {
     ctx.fillStyle = C.cream; rr(ctx, cx + pad, cy + pad, qrSize, qrSize, u * 0.04); ctx.fill();
     ctx.fillStyle = C.dark; ctx.globalAlpha = .4;
     ctx.font = `600 ${u * 0.05}px ${FONT}`; ctx.textBaseline = 'middle';
-    ctx.font = `600 ${u * 0.05}px ${FONT}`; ctx.fillText('вставь ссылку', W / 2, cy + pad + qrSize / 2);
+    ctx.font = `600 ${u * 0.05}px ${FONT}`; ctx.fillText(PAY.on ? 'введи сумму' : 'вставь ссылку', W / 2, cy + pad + qrSize / 2);
     ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
   }
 
@@ -293,7 +323,7 @@ function drawCard(canvas, W, H, st) {
   ctx.font = `500 ${u * 0.038}px ${FONT}`;
   let host = '';
   try { host = new URL(st.url).hostname; } catch {}
-  const foot = /bepaid/.test(host) ? 'Оплата картой через bePaid' : (host || 'shevdesk.com');
+  const foot = st.foot || (/bepaid/.test(host) ? 'Оплата картой через bePaid' : (host || 'shevdesk.com'));
   ctx.fillText(foot, W / 2, by + u * 0.07);
   ctx.globalAlpha = 1;
 
@@ -367,15 +397,15 @@ function render() {
   const st = state();
   const ok = validUrl(st.url);
   $('show').disabled = !ok;
-  $('err').textContent = st.url && !ok ? 'Это не похоже на ссылку' : '';
+  if (!PAY.on) $('err').textContent = st.url && !ok ? 'Это не похоже на ссылку' : '';
   drawCard($('mini'), 480, 1040, st);
-  localStorage.setItem('sdqr:last', JSON.stringify(st));
+  if (!PAY.on) localStorage.setItem('sdqr:last', JSON.stringify(st));
 }
 
 function openFull() {
   const st = state();
   if (!validUrl(st.url)) return;
-  remember(st);
+  if (!PAY.on) remember(st);
   const full = $('full');
   full.classList.add('on');
   setChrome(true);
@@ -384,8 +414,8 @@ function openFull() {
   if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
 }
 
-function setChrome(full) {
-  const c = full ? ST.bg : C.cream;
+function setChrome(full, color) {
+  const c = color || (full ? ST.bg : C.cream);
   document.documentElement.style.background = c;
   document.body.style.background = c;
   $('sdtop').style.background = c; $('sdbot').style.background = c;
@@ -480,7 +510,103 @@ $('alpha').oninput = e => { ST.alpha = e.target.value / 100; localStorage.setIte
 addEventListener('resize', () => { if ($('full').classList.contains('on')) openFull(); });
 
 const q = new URLSearchParams(location.search);
-if (q.get('u')) {
+const PAY_API = 'https://shevdesk-pay.shevdesk-pay.workers.dev/api/';
+const PAY = { on: q.has('pay'), pin: localStorage.getItem('sdqr:pin') || '', amount: '', token: '', test: false, timer: 0, busy: false };
+
+async function payApi(path, opts = {}) {
+  const r = await fetch(PAY_API + path, { ...opts, headers: { 'X-Pin': PAY.pin, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
+  const d = await r.json().catch(() => ({}));
+  if (r.status === 401) { PAY.pin = ''; localStorage.removeItem('sdqr:pin'); document.body.classList.add('nopin'); throw new Error('Неверный PIN'); }
+  if (!r.ok) throw new Error(d.error === 'amount' ? 'Проверь сумму' : 'bePaid не ответил, попробуй ещё раз');
+  return d;
+}
+
+function payState(text, wait) {
+  const el = $('payState'); el.textContent = text; el.classList.toggle('wait', !!wait);
+}
+
+async function pinLogin() {
+  PAY.pin = $('pin').value.trim();
+  if (!PAY.pin) return;
+  try {
+    const d = await payApi('check');
+    localStorage.setItem('sdqr:pin', PAY.pin);
+    PAY.test = !!d.test;
+    document.body.classList.remove('nopin');
+    $('err').textContent = '';
+    $('amount').focus();
+  } catch (e) { $('err').textContent = e.message; }
+}
+
+function amountValue() {
+  const v = $('amount').value.replace(',', '.').replace(/[^\d.]/g, '');
+  const n = Number(v);
+  return Number.isFinite(n) && n > 0 ? (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, '') : '';
+}
+
+async function createPayment() {
+  if (PAY.busy) return;
+  const amount = amountValue();
+  if (!amount) { $('err').textContent = 'Введи сумму'; return; }
+  PAY.busy = true; $('err').textContent = ''; payState('Создаю оплату…', true);
+  try {
+    const d = await payApi('create', { method: 'POST', body: JSON.stringify({ amount, description: 'Оплата заказа Shev Desk' }) });
+    clearInterval(PAY.timer);
+    PAY.amount = amount; PAY.token = d.token; PAY.test = !!d.test;
+    urlEl.value = d.url;
+    render(); openFull();
+    payState(`Ждём оплату ${amount} BYN…`, true);
+    PAY.timer = setInterval(pollPayment, 2500);
+  } catch (e) { $('err').textContent = e.message; payState(''); }
+  PAY.busy = false;
+}
+
+async function pollPayment() {
+  if (!PAY.token || document.hidden) return;
+  const token = PAY.token;
+  try {
+    const d = await payApi('status?token=' + encodeURIComponent(token));
+    if (token !== PAY.token) return;
+    if (d.paid) {
+      clearInterval(PAY.timer); PAY.token = '';
+      payState(`Оплачено ${PAY.amount} BYN ✓`);
+      showPaid();
+    } else if (d.expired) {
+      clearInterval(PAY.timer); PAY.token = '';
+      payState('Ссылка истекла, создай новую');
+    }
+  } catch {}
+}
+
+function showPaid() {
+  $('full').classList.remove('on');
+  $('paidAmt').textContent = PAY.amount.replace('.', ',') + ' BYN';
+  const el = $('paid'); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+  setChrome(true, '#22A55B');
+  if (navigator.vibrate) navigator.vibrate([80, 60, 160]);
+}
+
+function closePaid() {
+  $('paid').classList.remove('on'); setChrome(false);
+  PAY.amount = ''; urlEl.value = ''; $('amount').value = ''; render();
+}
+
+if (PAY.on) {
+  document.body.classList.add('paymode');
+  if (!PAY.pin) document.body.classList.add('nopin');
+  document.title = 'Оплата по QR | Shev Desk';
+  document.querySelector('.logo span').textContent = 'Pay';
+  $('pinGo').onclick = pinLogin;
+  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') pinLogin(); });
+  $('amtGo').onclick = createPayment;
+  $('amount').addEventListener('keydown', e => { if (e.key === 'Enter') createPayment(); });
+  $('paidOk').onclick = closePaid;
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollPayment(); });
+  if (PAY.pin) payApi('check').then(d => { PAY.test = !!d.test; }).catch(() => {});
+}
+if (PAY.on) {
+  urlEl.value = '';
+} else if (q.get('u')) {
   urlEl.value = q.get('u'); titleEl.value = q.get('t') || '';
 } else {
   try { const l = JSON.parse(localStorage.getItem('sdqr:last')); if (l) { urlEl.value = l.url || ''; titleEl.value = l.title || ''; } } catch {}
