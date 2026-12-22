@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFF3E8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Shev QR">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&subset=cyrillic&display=swap" rel="stylesheet">
+<title>Генератор QR-кода из ссылки онлайн — бесплатно | Shev Desk</title>
+<link rel="canonical" href="https://www.shevdesk.com/qr">
+<meta name="description" content="Бесплатный генератор QR-кода из ссылки: вставь ссылку на оплату (bePaid, Оплати, ЕРИП) или сайт и получи красивый QR на весь экран телефона. Свой фон, эмодзи, сохранение в PNG.">
+<style>
+  :root { --orange:#E9823E; --dark:#2D2D2D; --cream:#FFF3E8; --accent:#E9823E; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; height:100%; }
+  body { font-family:Comfortaa,-apple-system,system-ui,sans-serif; background:var(--cream); color:var(--dark); }
+  .wrap { max-width:520px; margin:0 auto; padding:calc(env(safe-area-inset-top) + 28px) 20px 40px; }
+  .logo { font-weight:700; font-size:30px; display:flex; align-items:center; gap:10px; color:var(--orange); margin-bottom:14px; }
+  .logo span { position:relative; top:3px; }
+  .logo img { height:30px; width:auto; }
+  .sub { margin:4px 0 24px; opacity:.7; font-size:15px; }
+  label { display:block; font-size:13px; font-weight:600; margin:16px 0 6px; opacity:.8; }
+  .row { display:flex; gap:8px; }
+  input { width:100%; font:inherit; font-size:16px; padding:14px; border-radius:14px; border:2px solid #ecd9c6; background:#fff; color:var(--dark); outline:none; }
+  input:focus { border-color:var(--orange); }
+  button { font:inherit; font-weight:700; border:0; border-radius:14px; padding:14px 16px; cursor:pointer; }
+  .paste { background:var(--dark); color:#fff; white-space:nowrap; }
+  .sq { width:54px; height:54px; padding:0; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .acts { display:flex; justify-content:center; gap:12px; margin-top:20px; }
+  .acts .sq:not(.main) { background:#fff; color:var(--dark); border:2px solid #ecd9c6; }
+  .main { background:var(--accent); color:#fff; box-shadow:0 6px 18px rgba(247,145,66,.35); }
+  .main:disabled { opacity:.45; box-shadow:none; }
+  .two { display:flex; gap:8px; margin-top:10px; }
+  .two button { flex:1; background:#fff; color:var(--dark); border:2px solid #ecd9c6; }
+  .preview { margin-top:24px; display:flex; justify-content:center; }
+  .preview canvas { width:240px; border-radius:22px; box-shadow:0 10px 30px rgba(51,40,34,.18); cursor:pointer; }
+  .hist { margin-top:28px; }
+  .hist h3 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; opacity:.6; margin:0 0 8px; }
+  .hist a { display:flex; justify-content:space-between; gap:10px; padding:12px 14px; background:#fff; border-radius:12px; margin-bottom:6px; color:var(--dark); text-decoration:none; font-size:14px; }
+  .hist a .hurl { display:flex; min-width:0; white-space:nowrap; }
+  .hist a .hurl i { font-style:normal; overflow:hidden; text-overflow:ellipsis; min-width:2em; }
+  .hist a .hurl b { flex-shrink:0; font-weight:600; }
+  .hist a span:last-child { font-weight:700; white-space:nowrap; }
+  .urlbox { position:relative; flex:1; min-width:0; }
+  .short { position:absolute; inset:2px 14px; display:none; align-items:center; pointer-events:none; font-size:16px; white-space:nowrap; color:var(--dark); }
+  .short .head { overflow:hidden; text-overflow:ellipsis; min-width:3em; }
+  .short .tail { flex-shrink:0; font-weight:600; }
+  .urlbox.compact input { color:transparent; }
+  .urlbox.compact .short { display:flex; }
+  .style { margin-top:14px; background:#fff; border-radius:18px; padding:14px 14px 6px; }
+  .style h4 { margin:0 0 10px; font-size:13px; text-transform:uppercase; letter-spacing:.06em; opacity:.6; }
+  .chips { display:flex; gap:8px; margin:0 -14px 12px; padding:2px 14px; overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; }
+  .chips::-webkit-scrollbar { display:none; }
+  .chip { flex-shrink:0; position:relative; height:44px; padding-top:0; padding-bottom:0; }
+  .chip.col { width:44px; height:44px; padding:0; justify-content:center; }
+  .chip.col .dot { width:26px; height:26px; }
+  .chip.own { margin:0; opacity:1; font-size:14px; }
+  .chip.own input[type=color] { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+  .chip { display:flex; align-items:center; gap:6px; padding:8px 12px; border-radius:999px; border:2px solid #ecd9c6; background:#fff; color:var(--dark); font-size:14px; font-weight:600; }
+  .chip.on { border-color:var(--dark); }
+  .chip .dot { width:16px; height:16px; border-radius:50%; border:1px solid rgba(0,0,0,.1); }
+  .chip.ico { font-size:20px; padding:6px 10px; min-width:44px; justify-content:center; }
+  .chip.ico.sh { font-size:15px; font-weight:700; }
+  .chip input[type=color] { width:22px; height:22px; padding:0; border:0; border-radius:50%; background:none; }
+  .chip input.emo { width:64px; padding:4px 8px; font-size:18px; border-radius:10px; border-width:1px; text-align:center; }
+  .slide { display:flex; align-items:center; gap:10px; font-size:13px; margin-bottom:12px; }
+  .slide input { padding:0; border:0; accent-color:var(--dark); }
+  .about { margin-top:36px; font-size:13px; line-height:1.55; opacity:.7; }
+  .about h2 { font-size:15px; margin:0 0 6px; }
+  .about p { margin:0 0 8px; }
+  .err { color:#c0392b; font-size:13px; margin-top:4px; }
+  .err:empty { display:none; }
+  .sdbar { position:fixed; left:0; right:0; height:24px; z-index:11; pointer-events:none; background:var(--cream); }
+  #sdtop { top:0; } #sdbot { bottom:0; }
+  #full { position:fixed; inset:0; background:var(--accent); display:none; z-index:10; }
+  #full.on { display:block; }
+  #full canvas { width:100%; height:100%; display:block; }
+  #full .x { position:absolute; top:calc(env(safe-area-inset-top) + 36px); right:16px; z-index:12; background:rgba(45,45,45,.12); color:var(--dark); width:30px; height:30px; padding:0; border-radius:15px; font-size:14px; line-height:30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo"><img id="hdrLogo" alt="shevdesk" height="34"><span>QR</span></div>
+
+  <label for="url">Ссылка</label>
+  <div class="row">
+    <div class="urlbox">
+    <input id="url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://checkout.bepaid.by/...">
+    <div class="short" id="short"><span class="head"></span><span class="tail"></span></div>
+    </div>
+    <button class="paste sq" id="paste" title="Вставить" aria-label="Вставить из буфера"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></svg></button>
+  </div>
+  <div class="err" id="err"></div>
+
+  <input id="title" type="hidden" value="">
+
+  <div class="style">
+    <h4>Фон</h4>
+    <div class="chips" id="themes"></div>
+    <h4>Узор</h4>
+    <div class="chips" id="icons"></div>
+    <div class="slide"><span>Прозрачность узора</span><input type="range" id="alpha" min="2" max="80" step="1"></div>
+  </div>
+
+  <div class="acts">
+    <button class="sq main" id="show" disabled title="На весь экран" aria-label="Показать на весь экран"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/></svg></button>
+    <button class="sq" id="save" title="Сохранить" aria-label="Сохранить картинку"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>
+    <button class="sq" id="share" title="Поделиться" aria-label="Поделиться ссылкой"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg></button>
+  </div>
+
+  <div class="preview"><canvas id="mini"></canvas></div>
+
+  <div class="hist" id="hist"></div>
+
+  <section class="about">
+    <h2>Бесплатный генератор QR-кода из ссылки</h2>
+    <p>Вставьте любую ссылку — на оплату bePaid, Оплати, ЕРИП, на сайт, Instagram или Telegram — и получите QR-код на весь экран телефона. Покупатель наводит камеру и сразу открывает ссылку.</p>
+    <p>Можно выбрать цвет фона и узор из эмодзи, сохранить картинку в PNG под экран iPhone или отправить ссылку в мессенджер. Всё работает прямо в браузере: ссылки никуда не отправляются и не хранятся на сервере.</p>
+    <p>Сделано в <a href="https://www.shevdesk.com" target="_top">Shev Desk</a> — фетровые коврики для стола из Минска.</p>
+  </section>
+</div>
+
+<div class="sdbar" id="sdtop"></div><div class="sdbar" id="sdbot"></div>
+<div id="full"><canvas id="big"></canvas><button class="x" id="close">✕</button></div>
+
+<script src="qrcode.js"></script>
+<script>
+const C = { orange:'#E9823E', dark:'#2D2D2D', cream:'#FFF3E8', white:'#FFFFFF' };
+const SH = new Path2D('M 8.62 15.8 C 7.87 15.57 6.82 15.54 5.52 15.71 C 4.53 15.84 3.82 15.87 3.42 15.8 C 3.12 15.73 2.89 15.57 2.74 15.3 C 2.61 15.07 2.59 14.8 2.71 14.48 C 2.82 14.14 3.03 13.9 3.33 13.73 C 3.83 13.44 4.46 13.48 5.22 13.85 L 5.39 13.93 L 6.24 11.77 L 6.11 11.7 C 4.72 10.91 3.37 10.89 2.11 11.61 C 1.24 12.11 0.64 12.87 0.33 13.86 C 0 14.88 0.09 15.84 0.6 16.72 C 1.05 17.51 1.69 18.04 2.48 18.26 C 3.07 18.43 3.88 18.46 4.89 18.35 C 6.17 18.21 7.02 18.18 7.41 18.23 C 7.77 18.29 8.04 18.5 8.26 18.88 C 8.49 19.27 8.54 19.68 8.42 20.09 C 8.29 20.52 8.02 20.84 7.58 21.09 C 6.8 21.54 5.83 21.47 4.71 20.87 L 4.53 20.77 L 3.62 23.2 L 3.77 23.27 C 5.57 24.12 7.27 24.1 8.82 23.2 C 9.88 22.59 10.58 21.7 10.92 20.57 C 11.26 19.43 11.13 18.34 10.55 17.34 C 10.08 16.55 9.44 16.03 8.62 15.8 M 12.54 5.55 C 11.25 6.3 10.48 7.4 10.24 8.83 L 5.14 0 L 2.79 1.36 L 13.79 20.43 L 16.15 19.07 L 12.66 13.02 C 11.98 11.85 11.79 10.73 12.09 9.71 C 12.34 8.84 12.88 8.17 13.69 7.7 C 14.78 7.07 15.82 7.63 16.86 9.43 L 20.86 16.36 L 23.23 14.98 L 19.07 7.77 C 17.34 4.79 15.15 4.04 12.54 5.55');
+const SH_W = 23.23, SH_H = 24.12;
+function drawSh(ctx, x, y, h, upright) {
+  const k = h / SH_H;
+  ctx.save(); ctx.translate(x, y);
+  if (upright) { ctx.translate(1.946 * k, 2.668 * k); ctx.rotate(Math.PI / 6); }
+  ctx.scale(k, k); ctx.translate(-SH_W / 2, -SH_H / 2); ctx.fill(SH); ctx.restore();
+}
+function drawPattern(ctx, W, H, g) {
+  ctx.save(); ctx.fillStyle = inkColor(); ctx.globalAlpha = ST.alpha;
+  const emo = ST.icon !== 'sh', gh = emo ? g * 1.05 : g;
+  const ax = 4.9 * g, ay = 0.33 * g, bx = 0.18 * g, by = 3.1 * g;
+  const nI = Math.ceil(W / ax) + 2, nJ = Math.ceil(H / by) + 4;
+  for (let i = -1; i < nI; i++) for (let j = -Math.ceil(nI * ay / by) - 2; j < nJ; j++) {
+    const x = i * ax + j * bx + g, y = i * ay + j * by + g;
+    if (x > -g && x < W + g && y > -g && y < H + g) drawIcon(ctx, ST.icon, x, y, gh, false, emo ? -0.35 : 0);
+  }
+  ctx.restore();
+}
+const $ = id => document.getElementById(id);
+const THEMES = [
+  { name: 'Shev Desk', bg: '#E9823E', ink: 'dark', icon: 'sh' },
+  { name: 'Снег', bg: '#93C6E8', ink: 'light', icon: '❄️' },
+  { name: 'Ёлка', bg: '#1F5A43', ink: 'light', icon: '🎄' },
+  { name: 'Праздник', bg: '#C62F3B', ink: 'light', icon: '⭐' },
+  { name: 'Ночь', bg: '#1E2A44', ink: 'light', icon: '✨' },
+];
+const ICONS = ['sh', '❄️', '⛄', '🎄', '🎁', '⭐', '✨', '🎅', '🦌', '🍊'];
+const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+const defAlpha = icon => icon === 'sh' ? 0.05 : 0.4;
+let ST = (() => { try { return JSON.parse(localStorage.getItem('sdqr:style')); } catch { return null; } })() || { ...THEMES[0], alpha: 0.05 };
+const inkColor = () => ST.ink === 'dark' ? C.dark : C.white;
+function luminance(hex) {
+  const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function drawIcon(ctx, icon, x, y, h, upright, tilt) {
+  if (icon === 'sh') { drawSh(ctx, x, y, h, upright); return; }
+  ctx.save(); ctx.translate(x, y); if (tilt) ctx.rotate(tilt);
+  ctx.font = `${h}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(icon, 0, h * 0.06); ctx.restore();
+}
+const urlEl = $('url'), titleEl = $('title');
+const FONT = 'Comfortaa,-apple-system,system-ui,sans-serif';
+const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="391" height="99" viewBox="0 0 391 99" fill="none"><path d="M35.3928 68.3098C33.0227 65.7818 29.0726 63.3591 23.7269 61.1207C19.6714 59.4354 16.9064 57.9607 15.5633 56.802C14.5363 55.8803 14.036 54.748 14.036 53.405C14.036 52.22 14.589 51.1403 15.7213 50.1659C16.9064 49.1389 18.2231 48.6649 19.7768 48.6649C22.3048 48.6649 24.6222 50.2186 26.7026 53.2996L27.1766 54.0106L35.1558 47.6116L34.8134 47.0322C31.2584 40.9492 26.1759 37.8418 19.7768 37.8418C15.3527 37.8418 11.4026 39.4218 8.03184 42.5028C4.52943 45.6892 2.73873 49.5866 2.73873 54.0896C2.73873 58.145 4.00276 61.542 6.53081 64.1754C8.40052 66.1241 11.4289 68.0464 15.5107 69.8371C20.7248 72.1545 24.0429 73.8925 25.4122 74.9985C26.6499 75.9992 27.2293 77.4212 27.2293 79.3172C27.2293 81.3713 26.5446 83.0303 25.1489 84.347C23.7269 85.69 21.9625 86.322 19.7768 86.322C15.774 86.322 12.2453 83.8993 9.29587 79.1066L8.82186 78.3429L0 85.6373L0.421343 86.243C5.42479 93.4847 11.9293 97.1714 19.8294 97.1714C25.2279 97.1714 29.8627 95.3281 33.6547 91.7204C37.4468 88.0863 39.3692 83.6359 39.3692 78.5009C39.3165 74.4192 37.9998 71.0221 35.3928 68.3098Z" fill="__C__"></path><path d="M72.9451 37.6834C66.3616 37.6834 60.9895 40.2114 56.9077 45.1885V0H44.9258V97.5397H56.9077V66.624C56.9077 60.62 58.6458 55.9063 62.0428 52.6409C64.8869 49.8759 68.4156 48.4802 72.5764 48.4802C78.1328 48.4802 80.8452 52.9306 80.8452 62.121V97.566H92.9588V60.6726C92.9325 45.3991 86.2174 37.6834 72.9451 37.6834Z" fill="__C__"></path><path d="M143.098 75.8148L142.703 76.4995C138.911 83.1619 133.539 86.4009 126.192 86.4009C121.426 86.4009 117.502 84.7946 114.5 81.6082C111.656 78.5798 110.128 74.6298 109.97 69.8634H152.631V67.2827C152.631 58.8296 150.261 51.7985 145.6 46.4001C140.676 40.6858 133.908 37.7891 125.507 37.7891C117.238 37.7891 110.418 40.7648 105.178 46.6108C100.2 52.2199 97.6987 59.1983 97.6987 67.388C97.6987 76.2098 100.385 83.4252 105.678 88.8763C110.971 94.3273 118.029 97.0924 126.613 97.0924C131.933 97.0924 137.042 95.6703 141.782 92.8526C146.522 90.0349 150.13 86.3482 152.552 81.8715L152.921 81.1868L143.098 75.8148ZM140.597 60.4623H110.207C111.155 56.9599 112.972 54.1159 115.658 51.9565C118.582 49.5865 122.031 48.4015 125.876 48.4015C129.852 48.4015 133.223 49.6129 135.857 51.9565C138.279 54.1422 139.859 56.9863 140.597 60.4623Z" fill="__C__"></path><path d="M191.922 39.4746L176.885 72.7076L161.769 39.4746H148.234L176.885 98.1196L205.405 39.4746H191.922Z" fill="__C__"></path><path d="M248.75 95.96V1.02734H244.853V56.1699L243.668 54.6162C238.664 48.0328 232.055 44.6885 224.049 44.6885C216.676 44.6885 210.698 47.1112 206.3 51.9039C201.876 56.7229 199.637 63.2273 199.637 71.2854C199.637 78.8168 201.981 85.0579 206.616 89.8243C211.251 94.5907 217.308 97.0133 224.602 97.0133C232.66 97.0133 239.059 93.6163 243.615 86.8749L244.826 85.1106V95.96H248.75ZM239.454 87.1646C235.61 91.536 230.553 93.748 224.418 93.748C218.282 93.748 213.199 91.5096 209.302 87.1119C205.457 82.7142 203.509 77.0261 203.509 70.1794C203.509 63.991 205.536 58.6716 209.513 54.4319C213.489 50.1659 218.519 48.0065 224.418 48.0065C230.395 48.0065 235.425 50.0869 239.323 54.1949C243.22 58.3029 245.195 63.7277 245.195 70.3111C245.195 77.1315 243.273 82.8195 239.454 87.1646Z" fill="__C__"></path><path d="M283.248 44.6885C276.374 44.6885 270.555 47.1902 265.946 52.0882C261.311 57.0126 258.968 63.2273 258.968 70.5218C258.968 78.1585 261.285 84.5312 265.894 89.5083C270.476 94.4853 276.375 96.987 283.485 96.987C288.304 96.987 292.807 95.7757 296.81 93.353C300.628 91.062 303.551 87.9283 305.5 84.0836L302.445 82.2665C298.337 89.877 292.122 93.748 283.959 93.748C277.428 93.748 272.161 91.6413 268.316 87.4543C264.603 83.4252 262.707 77.9742 262.707 71.2591V70.6007H307.475C307.343 63.0693 305.078 56.8546 300.733 52.0619C296.257 47.1638 290.384 44.6885 283.248 44.6885ZM304.051 67.309H262.602L262.681 66.5717C263.287 61.7263 265.288 57.5656 268.659 54.2212C272.767 50.1132 277.849 48.0065 283.695 48.0065C288.699 48.0065 293.176 49.8499 296.994 53.5102C300.628 56.9863 302.945 61.3577 303.893 66.5454L304.051 67.309Z" fill="__C__"></path><path d="M318.825 93.9323C321.827 96.039 325.25 97.1187 328.99 97.1187C333.545 97.1187 337.417 95.6177 340.524 92.6683C343.605 89.719 345.185 86.0586 345.185 81.7925C345.185 77.9478 344.053 74.8141 341.788 72.4704C339.681 70.3111 336.074 68.4151 331.07 66.7824C323.776 64.4124 320.089 61.0153 320.089 56.6703C320.089 54.4582 321.063 52.4042 322.959 50.6399C324.855 48.8755 327.146 47.9802 329.78 47.9802C331.913 47.9802 333.967 48.7175 335.889 50.1395C337.232 51.2192 338.233 52.3516 338.812 53.5366L341.999 51.9039C340.866 49.8499 339.234 48.1645 337.127 46.8478C334.836 45.4258 332.387 44.6885 329.859 44.6885C326.146 44.6885 322.933 45.8472 320.326 48.1118C317.587 50.5082 316.27 53.4049 316.27 56.9336C316.27 62.9113 320.458 67.2037 329.069 70.0214C333.361 71.4171 336.311 72.7864 338.075 74.2348C340.261 76.0255 341.393 78.3955 341.393 81.3449C341.393 84.8736 340.182 87.8493 337.812 90.193C335.442 92.5366 332.466 93.748 328.99 93.748C322.538 93.748 318.114 90.2456 315.902 83.3462L312.162 84.6102C313.374 88.5866 315.612 91.7203 318.825 93.9323Z" fill="__C__"></path><path d="M359.59 1.02734H355.824V95.96H359.59V1.02734Z" fill="__C__"></path><path d="M391.006 95.9594L362.644 69.2834L387.556 45.7148H382.895L358.089 69.2571L386.055 95.9594H391.006Z" fill="__C__"></path></svg>';
+const LOGO_RATIO = 391 / 99;
+function logoImg(color) {
+  const img = new Image();
+  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(LOGO_SVG.replaceAll('__C__', color));
+  return img;
+}
+const LOGO = { dark: logoImg('#222222'), white: logoImg('#FFFFFF') };
+document.getElementById('hdrLogo').src = LOGO.dark.src;
+
+function state() {
+  return { url: urlEl.value.trim(), amount: '', title: titleEl.value.trim() };
+}
+
+function validUrl(s) {
+  try { const u = new URL(s); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; }
+}
+
+function makeQr(text) {
+  const qr = qrcode(0, 'H');
+  qr.addData(unescape(encodeURIComponent(text)), 'Byte');
+  qr.make();
+  return qr;
+}
+
+function rr(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function drawQr(ctx, qr, x, y, size) {
+  const n = qr.getModuleCount();
+  const m = size / n;
+  const inFinder = (r, c) => (r < 7 && c < 7) || (r < 7 && c >= n - 7) || (r >= n - 7 && c < 7);
+  ctx.fillStyle = C.dark;
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      if (!qr.isDark(r, c) || inFinder(r, c)) continue;
+      ctx.fillRect(Math.floor(x + c * m), Math.floor(y + r * m), Math.ceil(m), Math.ceil(m));
+    }
+  }
+  [[0, 0], [0, n - 7], [n - 7, 0]].forEach(([r, c]) => {
+    const fx = x + c * m, fy = y + r * m;
+    ctx.fillStyle = C.dark; rr(ctx, fx, fy, 7 * m, 7 * m, 1.8 * m); ctx.fill();
+    ctx.fillStyle = C.white; rr(ctx, fx + m, fy + m, 5 * m, 5 * m, 1.2 * m); ctx.fill();
+    ctx.fillStyle = C.dark; rr(ctx, fx + 2 * m, fy + 2 * m, 3 * m, 3 * m, 0.9 * m); ctx.fill();
+  });
+  const L = Math.round(n * 0.2) * m;
+  const lx = x + size / 2 - L / 2, ly = y + size / 2 - L / 2;
+  ctx.fillStyle = C.white; rr(ctx, lx - m, ly - m, L + 2 * m, L + 2 * m, L * 0.3); ctx.fill();
+  ctx.fillStyle = ST.bg; rr(ctx, lx, ly, L, L, L * 0.24); ctx.fill();
+  ctx.fillStyle = inkColor(); drawSh(ctx, x + size / 2, y + size / 2, L * 0.7, true);
+}
+
+function fitText(ctx, text, maxW, size, weight) {
+  let s = size;
+  do { ctx.font = `${weight} ${s}px ${FONT}`; s -= 1; } while (ctx.measureText(text).width > maxW && s > 8);
+}
+
+function drawCard(canvas, W, H, st) {
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = ST.bg; ctx.fillRect(0, 0, W, H);
+  drawPattern(ctx, W, H, Math.min(W, H * 0.52) * 0.075);
+
+  const u = Math.min(W, H * 0.52);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+
+  const cardW = u * 0.86, pad = cardW * 0.08;
+  const qrSize = cardW - pad * 2;
+  const hasAmt = st.amount !== '';
+  const cardH = cardW + (hasAmt ? u * 0.2 : 0);
+  const blockH = u * 0.36 + cardH + u * 0.2;
+  const top = Math.max((H - blockH) / 2, u * 0.06);
+  const logoY = top + u * 0.11;
+  const lgW = u * 0.6, lgH = lgW / LOGO_RATIO;
+  ctx.drawImage(ST.ink === 'dark' ? LOGO.dark : LOGO.white, W / 2 - lgW / 2, logoY - lgH * 0.92, lgW, lgH);
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = inkColor();
+  fitText(ctx, st.title || 'Оплата заказа', cardW, u * 0.06, 700);
+  ctx.fillText(st.title || 'Оплата заказа', W / 2, logoY + u * 0.11);
+
+  const cx = (W - cardW) / 2;
+  const cy = top + u * 0.3;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(51,40,34,.25)'; ctx.shadowBlur = u * 0.06; ctx.shadowOffsetY = u * 0.02;
+  ctx.fillStyle = C.white; rr(ctx, cx, cy, cardW, cardH, u * 0.07); ctx.fill();
+  ctx.restore();
+
+  if (validUrl(st.url)) {
+    drawQr(ctx, makeQr(st.url), cx + pad, cy + pad, qrSize);
+  } else {
+    ctx.fillStyle = C.cream; rr(ctx, cx + pad, cy + pad, qrSize, qrSize, u * 0.04); ctx.fill();
+    ctx.fillStyle = C.dark; ctx.globalAlpha = .4;
+    ctx.font = `600 ${u * 0.05}px ${FONT}`; ctx.textBaseline = 'middle';
+    ctx.font = `600 ${u * 0.05}px ${FONT}`; ctx.fillText('вставь ссылку', W / 2, cy + pad + qrSize / 2);
+    ctx.globalAlpha = 1; ctx.textBaseline = 'alphabetic';
+  }
+
+  if (hasAmt) {
+    ctx.fillStyle = C.dark;
+    fitText(ctx, `${st.amount} BYN`, cardW - pad * 2, u * 0.12, 700);
+    ctx.fillText(`${st.amount} BYN`, W / 2, cy + cardW + u * 0.1);
+  }
+
+  const by = cy + cardH + u * 0.13;
+  ctx.fillStyle = inkColor();
+  ctx.font = `700 ${u * 0.048}px ${FONT}`;
+  ctx.fillText('Наведите камеру на код', W / 2, by);
+  ctx.globalAlpha = .75;
+  ctx.font = `500 ${u * 0.038}px ${FONT}`;
+  let host = '';
+  try { host = new URL(st.url).hostname; } catch {}
+  const foot = /bepaid/.test(host) ? 'Оплата картой через bePaid' : (host || 'shevdesk.com');
+  ctx.fillText(foot, W / 2, by + u * 0.07);
+  ctx.globalAlpha = 1;
+
+  ctx.globalAlpha = .55;
+  ctx.font = `600 ${u * 0.034}px ${FONT}`;
+  ctx.globalAlpha = 1;
+}
+
+function setStyle(patch) {
+  ST = { ...ST, ...patch };
+  localStorage.setItem('sdqr:style', JSON.stringify(ST));
+  document.documentElement.style.setProperty('--accent', ST.bg);
+  $('close').style.color = inkColor();
+  drawStyleUi();
+  render();
+}
+
+function chip(html, on, onclick, cls) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip' + (on ? ' on' : '') + (cls ? ' ' + cls : '');
+  b.innerHTML = html; b.onclick = onclick; return b;
+}
+
+function drawStyleUi() {
+  const th = $('themes'); th.innerHTML = '';
+  let matched = false;
+  THEMES.forEach(t => {
+    const on = t.bg.toLowerCase() === ST.bg.toLowerCase();
+    matched = matched || on;
+    const b = chip(`<span class="dot" style="background:${t.bg}"></span>`, on, () => setStyle({ bg: t.bg, ink: t.ink, ...(ST.custom && ST.icon === ST.custom ? {} : { icon: t.icon, alpha: defAlpha(t.icon) }) }), 'col');
+    b.title = t.name; b.setAttribute('aria-label', t.name);
+    th.appendChild(b);
+  });
+  const own = document.createElement('label');
+  own.className = 'chip own' + (matched ? '' : ' on');
+  own.innerHTML = `<span class="dot" style="background:${ST.bg}"></span>Свой<input type="color" value="${ST.bg}" aria-label="Свой цвет">`;
+  own.querySelector('input').oninput = e => setStyle({ bg: e.target.value, ink: luminance(e.target.value) > 0.45 ? 'dark' : 'light' });
+  th.appendChild(own);
+  th.appendChild(chip(`<span style="color:${ST.ink === 'dark' ? C.dark : '#fff'};background:${ST.bg};border-radius:6px;padding:2px 6px">Аа</span>`, false, () => setStyle({ ink: ST.ink === 'dark' ? 'light' : 'dark' })));
+
+  const ic = $('icons'); ic.innerHTML = '';
+  let known = false;
+  ICONS.forEach(i => {
+    const on = i === ST.icon; known = known || on;
+    ic.appendChild(chip(i, on, () => setStyle({ icon: i, alpha: (i === 'sh') === (ST.icon === 'sh') ? ST.alpha : defAlpha(i) }), 'ico' + (i === 'sh' ? ' sh' : '')));
+  });
+  const ownIc = chip(`<input class="emo" placeholder="свой" maxlength="16" value="${ST.custom || ''}">`, !known, () => { if (ST.custom && ST.icon !== ST.custom) setStyle({ icon: ST.custom, alpha: ST.icon === 'sh' ? defAlpha(ST.custom) : ST.alpha }); });
+  ownIc.querySelector('input').onchange = e => {
+    const v = e.target.value.trim();
+    if (!v) return;
+    const first = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(v)][0].segment : v;
+    setStyle({ icon: first, custom: first, alpha: ST.icon === 'sh' ? defAlpha(first) : ST.alpha });
+  };
+  ic.appendChild(ownIc);
+  $('alpha').value = Math.round(ST.alpha * 100);
+}
+
+function compact() {
+  const v = urlEl.value.trim();
+  const box = urlEl.parentElement;
+  const on = v && document.activeElement !== urlEl;
+  box.classList.toggle('compact', !!on);
+  if (!on) return;
+  const k = Math.min(Math.max(v.length - 12, 0), 18);
+  box.querySelector('.head').textContent = v.slice(0, v.length - k);
+  box.querySelector('.tail').textContent = v.slice(v.length - k);
+}
+
+function render() {
+  compact();
+  const st = state();
+  const ok = validUrl(st.url);
+  $('show').disabled = !ok;
+  $('err').textContent = st.url && !ok ? 'Это не похоже на ссылку' : '';
+  drawCard($('mini'), 480, 1040, st);
+  localStorage.setItem('sdqr:last', JSON.stringify(st));
+}
+
+function openFull() {
+  const st = state();
+  if (!validUrl(st.url)) return;
+  remember(st);
+  const full = $('full');
+  full.classList.add('on');
+  setChrome(true);
+  const dpr = window.devicePixelRatio || 1;
+  drawCard($('big'), Math.round(innerWidth * dpr), Math.round(innerHeight * dpr), st);
+  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+}
+
+function setChrome(full) {
+  const c = full ? ST.bg : C.cream;
+  document.documentElement.style.background = c;
+  document.body.style.background = c;
+  $('sdtop').style.background = c; $('sdbot').style.background = c;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', c);
+  if (window.parent !== window) window.parent.postMessage({ sdqr: full ? 'full' : 'edit', color: c }, '*');
+}
+
+function closeFull() { $('full').classList.remove('on'); setChrome(false); }
+
+function exportBlob() {
+  const c = document.createElement('canvas');
+  drawCard(c, 1179, 2556, state());
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+function fileName() {
+  const st = state();
+  return `shevdesk-qr-${(st.url.match(/(\d+)\/?$/) || ['', Date.now()])[1]}.png`;
+}
+
+async function save() {
+  await ready;
+  if (!validUrl(state().url)) return;
+  remember(state());
+  const blob = await exportBlob();
+  const file = new File([blob], fileName(), { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/.test(navigator.userAgent)) {
+    try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+async function share() {
+  const st = state();
+  if (!validUrl(st.url)) return;
+  remember(st);
+  const text = st.title || 'Оплата заказа Shev Desk';
+  if (navigator.share) {
+    try { await navigator.share({ title: text, text, url: st.url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  await navigator.clipboard.writeText(st.url);
+  $('err').textContent = 'Ссылка скопирована';
+}
+
+function history() { try { return JSON.parse(localStorage.getItem('sdqr:hist')) || []; } catch { return []; } }
+
+function remember(st) {
+  const h = history().filter(x => x.url !== st.url);
+  h.unshift({ ...st, t: Date.now() });
+  localStorage.setItem('sdqr:hist', JSON.stringify(h.slice(0, 8)));
+  drawHistory();
+}
+
+function drawHistory() {
+  const h = history();
+  const box = $('hist');
+  box.innerHTML = '';
+  if (!h.length) return;
+  const t = document.createElement('h3'); t.textContent = 'Недавние'; box.appendChild(t);
+  h.forEach(x => {
+    const a = document.createElement('a'); a.href = '#';
+    const s1 = document.createElement('span'); s1.className = 'hurl';
+    const u = x.url.replace(/^https?:\/\//, ''), k = Math.min(Math.max(u.length - 10, 0), 18);
+    const h1 = document.createElement('i'); h1.textContent = (x.title ? x.title + ' · ' : '') + u.slice(0, u.length - k);
+    const h2 = document.createElement('b'); h2.textContent = u.slice(u.length - k);
+    s1.append(h1, h2);
+    const s2 = document.createElement('span'); s2.textContent = '→';
+    a.append(s1, s2);
+    a.onclick = e => { e.preventDefault(); urlEl.value = x.url; titleEl.value = x.title || ''; render(); openFull(); };
+    box.appendChild(a);
+  });
+}
+
+$('paste').onclick = async () => {
+  try { urlEl.value = (await navigator.clipboard.readText()).trim(); render(); }
+  catch { urlEl.focus(); $('err').textContent = 'Нет доступа к буферу: вставь вручную'; }
+};
+[urlEl, titleEl].forEach(el => el.addEventListener('input', render));
+urlEl.addEventListener('focus', compact);
+urlEl.addEventListener('blur', compact);
+urlEl.addEventListener('keydown', e => { if (e.key === 'Enter') openFull(); });
+$('show').onclick = openFull;
+$('mini').onclick = openFull;
+$('save').onclick = save;
+$('share').onclick = share;
+$('close').onclick = closeFull;
+$('big').onclick = closeFull;
+addEventListener('keydown', e => { if (e.key === 'Escape') closeFull(); });
+$('alpha').oninput = e => { ST.alpha = e.target.value / 100; localStorage.setItem('sdqr:style', JSON.stringify(ST)); render(); };
+addEventListener('resize', () => { if ($('full').classList.contains('on')) openFull(); });
+
+const q = new URLSearchParams(location.search);
+if (q.get('u')) {
+  urlEl.value = q.get('u'); titleEl.value = q.get('t') || '';
+} else {
+  try { const l = JSON.parse(localStorage.getItem('sdqr:last')); if (l) { urlEl.value = l.url || ''; titleEl.value = l.title || ''; } } catch {}
+}
+setStyle({});
+drawHistory();
+const ready = Promise.all([
+  document.fonts.load(`700 40px Comfortaa`), document.fonts.load(`500 40px Comfortaa`),
+  ...Object.values(LOGO).map(i => i.decode().catch(() => {}))
+]).catch(() => {});
+ready.then(() => { render(); if (q.get('u')) openFull(); });
+</script>
+</body>
+</html>
