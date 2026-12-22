@@ -77,6 +77,10 @@
   body.paymode:not(.nopin) #payAmt { display:block; }
   body.paymode.nopin .style, body.paymode.nopin .acts, body.paymode.nopin .preview { display:none; }
   body.paymode.nopin .err { text-align:center; margin-top:14px; }
+  body.paymode.nopin .wrap { min-height:100vh; min-height:100svh; display:flex; flex-direction:column; padding-bottom:calc(env(safe-area-inset-bottom) + 44px); }
+  body.paymode.nopin #payPin { margin-top:auto; }
+  body.paymode.nopin .err { min-height:18px; }
+  .ptitle { text-align:center; font-weight:700; font-size:18px; }
   .pdots { display:flex; justify-content:center; gap:14px; height:22px; margin:18px 0 22px; }
   .pdots i { width:18px; height:18px; border-radius:50%; background:var(--dark); }
   .pdots i.e { background:none; border:2px solid #d9c3ad; }
@@ -115,6 +119,7 @@
   <div class="logo"><img id="hdrLogo" alt="shevdesk" height="34"><span>QR</span></div>
 
   <div class="pay" id="payPin">
+    <div class="ptitle">Введи PIN</div>
     <div class="pdots" id="pinDots"></div>
     <div class="pad" id="pad"></div>
   </div>
