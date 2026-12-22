@@ -76,6 +76,17 @@
   body.paymode.nopin #payPin { display:block; }
   body.paymode:not(.nopin) #payAmt { display:block; }
   body.paymode.nopin .style, body.paymode.nopin .acts, body.paymode.nopin .preview { display:none; }
+  body.paymode.nopin .err { text-align:center; margin-top:14px; }
+  .pdots { display:flex; justify-content:center; gap:14px; height:22px; margin:18px 0 22px; }
+  .pdots i { width:18px; height:18px; border-radius:50%; background:var(--dark); }
+  .pdots i.e { background:none; border:2px solid #d9c3ad; }
+  .pdots.bad { animation:shake .35s; }
+  @keyframes shake { 25% { transform:translateX(-10px); } 75% { transform:translateX(10px); } }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:320px; margin:0 auto; }
+  .pad button { height:76px; border-radius:22px; background:#fff; color:var(--dark); font-size:32px; font-weight:600; border:2px solid #ecd9c6; }
+  .pad button:active { background:#f6e6d6; }
+  .pad button.ok { background:var(--dark); color:#fff; border-color:var(--dark); font-size:28px; }
+  .pad button.bs { font-size:26px; }
   .paystate { font-size:14px; font-weight:600; margin-top:8px; min-height:18px; }
   .paystate.wait::before { content:''; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--orange); margin-right:8px; animation:blink 1s infinite; }
   @keyframes blink { 50% { opacity:.2; } }
@@ -104,8 +115,8 @@
   <div class="logo"><img id="hdrLogo" alt="shevdesk" height="34"><span>QR</span></div>
 
   <div class="pay" id="payPin">
-    <label for="pin">PIN</label>
-    <div class="row"><input id="pin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••"><button class="paste sq" id="pinGo" aria-label="Войти"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+    <div class="pdots" id="pinDots"></div>
+    <div class="pad" id="pad"></div>
   </div>
   <div class="pay" id="payAmt">
     <label for="amount">Сумма, BYN</label>
@@ -510,13 +521,14 @@ $('alpha').oninput = e => { ST.alpha = e.target.value / 100; localStorage.setIte
 addEventListener('resize', () => { if ($('full').classList.contains('on')) openFull(); });
 
 const q = new URLSearchParams(location.search);
+const PARENT = 'https://www.shevdesk.com';
 const PAY_API = 'https://shevdesk-pay.shevdesk-pay.workers.dev/api/';
 const PAY = { on: q.has('pay'), pin: localStorage.getItem('sdqr:pin') || '', amount: '', token: '', test: false, timer: 0, busy: false };
 
 async function payApi(path, opts = {}) {
   const r = await fetch(PAY_API + path, { ...opts, headers: { 'X-Pin': PAY.pin, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { PAY.pin = ''; localStorage.removeItem('sdqr:pin'); document.body.classList.add('nopin'); throw new Error('Неверный PIN'); }
+  if (r.status === 401) { PAY.pin = ''; localStorage.removeItem('sdqr:pin'); if (window.parent !== window) window.parent.postMessage({ sdpin: '' }, PARENT); document.body.classList.add('nopin'); throw new Error('Неверный PIN'); }
   if (!r.ok) throw new Error(d.error === 'amount' ? 'Проверь сумму' : 'bePaid не ответил, попробуй ещё раз');
   return d;
 }
@@ -525,17 +537,50 @@ function payState(text, wait) {
   const el = $('payState'); el.textContent = text; el.classList.toggle('wait', !!wait);
 }
 
-async function pinLogin() {
-  PAY.pin = $('pin').value.trim();
+let pinBuf = '';
+function drawPin() {
+  const n = Math.max(4, pinBuf.length);
+  $('pinDots').innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < pinBuf.length ? '' : 'e'}"></i>`).join('');
+}
+function buildPad() {
+  const keys = ['1','2','3','4','5','6','7','8','9','⌫','0','✓'];
+  $('pad').innerHTML = '';
+  keys.forEach(k => {
+    const b = document.createElement('button');
+    b.textContent = k;
+    if (k === '✓') b.className = 'ok';
+    if (k === '⌫') b.className = 'bs';
+    b.onclick = () => {
+      if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
+      else if (k === '✓') { pinLogin(); return; }
+      else if (pinBuf.length < 12) pinBuf += k;
+      $('err').textContent = ''; drawPin();
+    };
+    $('pad').appendChild(b);
+  });
+  drawPin();
+}
+
+function savePin(pin) {
+  try { localStorage.setItem('sdqr:pin', pin); } catch {}
+  if (window.parent !== window) window.parent.postMessage({ sdpin: pin }, PARENT);
+}
+
+async function pinLogin(fromParent) {
+  PAY.pin = fromParent || pinBuf;
   if (!PAY.pin) return;
   try {
     const d = await payApi('check');
-    localStorage.setItem('sdqr:pin', PAY.pin);
+    savePin(PAY.pin);
     PAY.test = !!d.test;
     document.body.classList.remove('nopin');
     $('err').textContent = '';
-    $('amount').focus();
-  } catch (e) { $('err').textContent = e.message; }
+  } catch (e) {
+    if (fromParent) return;
+    pinBuf = ''; drawPin();
+    const dots = $('pinDots'); dots.classList.remove('bad'); void dots.offsetWidth; dots.classList.add('bad');
+    $('err').textContent = e.message;
+  }
 }
 
 function amountValue() {
@@ -596,8 +641,20 @@ if (PAY.on) {
   if (!PAY.pin) document.body.classList.add('nopin');
   document.title = 'Оплата по QR | Shev Desk';
   document.querySelector('.logo span').textContent = 'Pay';
-  $('pinGo').onclick = pinLogin;
-  $('pin').addEventListener('keydown', e => { if (e.key === 'Enter') pinLogin(); });
+  buildPad();
+  addEventListener('keydown', e => {
+    if (!document.body.classList.contains('nopin')) return;
+    if (/^\d$/.test(e.key) && pinBuf.length < 12) pinBuf += e.key;
+    else if (e.key === 'Backspace') pinBuf = pinBuf.slice(0, -1);
+    else if (e.key === 'Enter') return pinLogin();
+    else return;
+    drawPin();
+  });
+  addEventListener('message', e => {
+    if (e.source !== window.parent || e.origin !== PARENT || !e.data || typeof e.data.sdpin !== 'string' || !e.data.sdpin || PAY.pin) return;
+    pinLogin(e.data.sdpin);
+  });
+  if (window.parent !== window) window.parent.postMessage({ sdpinask: 1 }, PARENT);
   $('amtGo').onclick = createPayment;
   $('amount').addEventListener('keydown', e => { if (e.key === 'Enter') createPayment(); });
   $('paidOk').onclick = closePaid;
