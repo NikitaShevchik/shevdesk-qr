@@ -427,8 +427,25 @@ function openFull() {
   setChrome(true);
   const dpr = window.devicePixelRatio || 1;
   drawCard($('big'), Math.round(innerWidth * dpr), Math.round(innerHeight * dpr), st);
-  if (navigator.wakeLock) navigator.wakeLock.request('screen').catch(() => {});
+  keepAwake(true);
 }
+
+let awake = false, wakeLock = null;
+async function keepAwake(on) {
+  awake = on;
+  if (!on) {
+    if (wakeLock) wakeLock.release().catch(() => {});
+    wakeLock = null;
+    return;
+  }
+  if (!navigator.wakeLock || document.visibilityState !== 'visible' || (wakeLock && !wakeLock.released)) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (awake && (!wakeLock || wakeLock.released)) wakeLock = lock;
+    else lock.release().catch(() => {});
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (awake) keepAwake(true); });
 
 function setChrome(full, color) {
   const c = color || (full ? ST.bg : C.cream);
@@ -439,7 +456,7 @@ function setChrome(full, color) {
   if (window.parent !== window) window.parent.postMessage({ sdqr: full ? 'full' : 'edit', color: c }, '*');
 }
 
-function closeFull() { $('full').classList.remove('on'); setChrome(false); }
+function closeFull() { $('full').classList.remove('on'); setChrome(false); keepAwake(false); }
 
 function exportBlob() {
   const c = document.createElement('canvas');
@@ -637,7 +654,7 @@ function showPaid() {
 }
 
 function closePaid() {
-  $('paid').classList.remove('on'); setChrome(false);
+  $('paid').classList.remove('on'); setChrome(false); keepAwake(false);
   PAY.amount = ''; urlEl.value = ''; $('amount').value = ''; render();
 }
 
