@@ -237,12 +237,23 @@ function validUrl(s) {
   try { const u = new URL(s); return u.protocol === 'https:' || u.protocol === 'http:'; } catch { return false; }
 }
 
+let qrMemo = { text: null, qr: null };
 function makeQr(text) {
-  const qr = qrcode(0, 'H');
-  qr.addData(unescape(encodeURIComponent(text)), 'Byte');
-  qr.make();
-  return qr;
+  if (qrMemo.text === text) return qrMemo.qr;
+  let made = null;
+  for (const level of ['H', 'Q']) {
+    try {
+      const qr = qrcode(0, level);
+      qr.addData(unescape(encodeURIComponent(text)), 'Byte');
+      qr.make();
+      made = qr;
+      break;
+    } catch {}
+  }
+  qrMemo = { text, qr: made };
+  return made;
 }
+const canShow = url => validUrl(url) && !!makeQr(url);
 
 function rr(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -315,7 +326,7 @@ function drawCard(canvas, W, H, st) {
   ctx.fillStyle = C.white; rr(ctx, cx, cy, cardW, cardH, u * 0.07); ctx.fill();
   ctx.restore();
 
-  if (validUrl(st.url)) {
+  if (canShow(st.url)) {
     drawQr(ctx, makeQr(st.url), cx + pad, cy + pad, qrSize);
   } else {
     ctx.fillStyle = C.cream; rr(ctx, cx + pad, cy + pad, qrSize, qrSize, u * 0.04); ctx.fill();
@@ -411,16 +422,16 @@ function compact() {
 function render() {
   compact();
   const st = state();
-  const ok = validUrl(st.url);
+  const valid = validUrl(st.url), ok = canShow(st.url);
   $('show').disabled = !ok;
-  if (!PAY.on) $('err').textContent = st.url && !ok ? 'Это не похоже на ссылку' : '';
+  if (!PAY.on) $('err').textContent = !st.url || ok ? '' : valid ? 'Ссылка слишком длинная для QR-кода' : 'Это не похоже на ссылку';
   drawCard($('mini'), 480, 1040, st);
   if (!PAY.on) localStorage.setItem('sdqr:last', JSON.stringify(st));
 }
 
 function openFull() {
   const st = state();
-  if (!validUrl(st.url)) return;
+  if (!canShow(st.url)) return;
   if (!PAY.on) remember(st);
   const full = $('full');
   full.classList.add('on');
@@ -454,7 +465,7 @@ function fileName() {
 
 async function save() {
   await ready;
-  if (!validUrl(state().url)) return;
+  if (!canShow(state().url)) return;
   remember(state());
   const blob = await exportBlob();
   const file = new File([blob], fileName(), { type: 'image/png' });
