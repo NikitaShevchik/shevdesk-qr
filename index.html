@@ -205,7 +205,13 @@ const THEMES = [
 const ICONS = ['sh', '❄️', '⛄', '🎄', '🎁', '⭐', '✨', '🎅', '🦌', '🍊'];
 const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
 const defAlpha = icon => icon === 'sh' ? 0.05 : 0.4;
-let ST = (() => { try { return JSON.parse(localStorage.getItem('sdqr:style')); } catch { return null; } })() || { ...THEMES[0], alpha: 0.05 };
+const memory = {};
+const store = {
+  get(k) { try { return localStorage.getItem(k) ?? memory[k] ?? null; } catch { return memory[k] ?? null; } },
+  set(k, v) { memory[k] = v; try { localStorage.setItem(k, v); } catch {} },
+  del(k) { delete memory[k]; try { localStorage.removeItem(k); } catch {} },
+};
+let ST = (() => { try { return JSON.parse(store.get('sdqr:style')); } catch { return null; } })() || { ...THEMES[0], alpha: 0.05 };
 const inkColor = () => ST.ink === 'dark' ? C.dark : C.white;
 function luminance(hex) {
   const n = parseInt(hex.slice(1), 16), c = [n >> 16, (n >> 8) & 255, n & 255].map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
@@ -361,7 +367,7 @@ function drawCard(canvas, W, H, st) {
 
 function setStyle(patch) {
   ST = { ...ST, ...patch };
-  localStorage.setItem('sdqr:style', JSON.stringify(ST));
+  store.set('sdqr:style', JSON.stringify(ST));
   document.documentElement.style.setProperty('--accent', ST.bg);
   $('close').style.color = inkColor();
   drawStyleUi();
@@ -426,7 +432,7 @@ function render() {
   $('show').disabled = !ok;
   if (!PAY.on) $('err').textContent = !st.url || ok ? '' : valid ? 'Ссылка слишком длинная для QR-кода' : 'Это не похоже на ссылку';
   drawCard($('mini'), 480, 1040, st);
-  if (!PAY.on) localStorage.setItem('sdqr:last', JSON.stringify(st));
+  if (!PAY.on) store.set('sdqr:last', JSON.stringify(st));
 }
 
 function openFull() {
@@ -506,12 +512,12 @@ async function share() {
   $('err').textContent = 'Ссылка скопирована';
 }
 
-function history() { try { return JSON.parse(localStorage.getItem('sdqr:hist')) || []; } catch { return []; } }
+function history() { try { return JSON.parse(store.get('sdqr:hist')) || []; } catch { return []; } }
 
 function remember(st) {
   const h = history().filter(x => x.url !== st.url);
   h.unshift({ ...st, t: Date.now() });
-  localStorage.setItem('sdqr:hist', JSON.stringify(h.slice(0, 8)));
+  store.set('sdqr:hist', JSON.stringify(h.slice(0, 8)));
   drawHistory();
 }
 
@@ -550,18 +556,18 @@ $('share').onclick = share;
 $('close').onclick = closeFull;
 $('big').onclick = closeFull;
 addEventListener('keydown', e => { if (e.key === 'Escape') closeFull(); });
-$('alpha').oninput = e => { ST.alpha = e.target.value / 100; localStorage.setItem('sdqr:style', JSON.stringify(ST)); render(); };
+$('alpha').oninput = e => { ST.alpha = e.target.value / 100; store.set('sdqr:style', JSON.stringify(ST)); render(); };
 addEventListener('resize', () => { if ($('full').classList.contains('on')) openFull(); });
 
 const q = new URLSearchParams(location.search);
 const PARENT = 'https://www.shevdesk.com';
 const PAY_API = 'https://shevdesk-pay.shevdesk-pay.workers.dev/api/';
-const PAY = { on: q.has('pay'), pin: localStorage.getItem('sdqr:pin') || '', amount: '', token: '', test: false, timer: 0, busy: false };
+const PAY = { on: q.has('pay'), pin: store.get('sdqr:pin') || '', amount: '', token: '', test: false, timer: 0, busy: false };
 
 async function payApi(path, opts = {}) {
   const r = await fetch(PAY_API + path, { ...opts, headers: { 'X-Pin': PAY.pin, ...(opts.body ? { 'Content-Type': 'application/json' } : {}) } });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401) { PAY.pin = ''; localStorage.removeItem('sdqr:pin'); if (window.parent !== window) window.parent.postMessage({ sdpin: '' }, PARENT); document.body.classList.add('nopin'); throw new Error('Неверный PIN'); }
+  if (r.status === 401) { PAY.pin = ''; store.del('sdqr:pin'); if (window.parent !== window) window.parent.postMessage({ sdpin: '' }, PARENT); document.body.classList.add('nopin'); throw new Error('Неверный PIN'); }
   if (!r.ok) throw new Error(d.error === 'amount' ? 'Проверь сумму' : 'bePaid не ответил, попробуй ещё раз');
   return d;
 }
@@ -595,7 +601,7 @@ function buildPad() {
 }
 
 function savePin(pin) {
-  try { localStorage.setItem('sdqr:pin', pin); } catch {}
+  store.set('sdqr:pin', pin);
   if (window.parent !== window) window.parent.postMessage({ sdpin: pin }, PARENT);
 }
 
@@ -699,7 +705,7 @@ if (PAY.on) {
 } else if (q.get('u')) {
   urlEl.value = q.get('u'); titleEl.value = q.get('t') || '';
 } else {
-  try { const l = JSON.parse(localStorage.getItem('sdqr:last')); if (l) { urlEl.value = l.url || ''; titleEl.value = l.title || ''; } } catch {}
+  try { const l = JSON.parse(store.get('sdqr:last')); if (l) { urlEl.value = l.url || ''; titleEl.value = l.title || ''; } } catch {}
 }
 setStyle({});
 drawHistory();
