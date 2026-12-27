@@ -630,7 +630,7 @@ async function createPayment() {
   try {
     const d = await payApi('create', { method: 'POST', body: JSON.stringify({ amount, description: 'Оплата заказа Shev Desk' }) });
     clearInterval(PAY.timer);
-    PAY.amount = amount; PAY.token = d.token; PAY.test = !!d.test;
+    pollFails = 0; PAY.amount = amount; PAY.token = d.token; PAY.test = !!d.test;
     urlEl.value = d.url;
     render(); openFull();
     payState(`Ждём оплату ${amount} BYN…`, true);
@@ -639,21 +639,31 @@ async function createPayment() {
   PAY.busy = false;
 }
 
+let polling = false, pollFails = 0;
 async function pollPayment() {
-  if (!PAY.token || document.hidden) return;
+  if (!PAY.token || polling || document.hidden) return;
   const token = PAY.token;
+  polling = true;
   try {
-    const d = await payApi('status?token=' + encodeURIComponent(token));
+    const d = await payApi('status?token=' + encodeURIComponent(token), { signal: AbortSignal.timeout?.(10000) });
     if (token !== PAY.token) return;
+    if (pollFails >= 2) payState(`Ждём оплату ${PAY.amount} BYN…`, true);
+    pollFails = 0;
     if (d.paid) {
       clearInterval(PAY.timer); PAY.token = '';
       payState(`Оплачено ${PAY.amount} BYN ✓`);
       showPaid();
     } else if (d.expired) {
       clearInterval(PAY.timer); PAY.token = '';
+      closeFull();
+      PAY.amount = ''; urlEl.value = ''; render();
       payState('Ссылка истекла, создай новую');
     }
-  } catch {}
+  } catch {
+    if (token === PAY.token && ++pollFails === 2) payState('Нет связи, проверяю оплату…', true);
+  } finally {
+    polling = false;
+  }
 }
 
 function showPaid() {
