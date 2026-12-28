@@ -235,8 +235,17 @@ function logoImg(color) {
 const LOGO = { dark: logoImg('#222222'), white: logoImg('#FFFFFF') };
 document.getElementById('hdrLogo').src = LOGO.dark.src;
 
+function cleanUrl(raw) {
+  const s = raw.trim();
+  if (/\s/.test(s)) {
+    const found = s.match(/https?:\/\/\S+/i);
+    return found ? found[0].replace(/[.,;:!)»"']+$/, '') : s;
+  }
+  return /^([\p{L}\d-]+\.)+\p{L}{2,}(:\d+)?([/?#]|$)/u.test(s) ? 'https://' + s : s;
+}
+
 function state() {
-  return { url: urlEl.value.trim(), amount: PAY.on && PAY.amount ? PAY.amount.replace('.', ',') : '', title: titleEl.value.trim(), foot: PAY.on && PAY.test ? 'Тестовый платёж bePaid' : '' };
+  return { url: cleanUrl(urlEl.value), amount: PAY.on && PAY.amount ? PAY.amount.replace('.', ',') : '', title: titleEl.value.trim(), foot: PAY.on && PAY.test ? 'Тестовый платёж bePaid' : '' };
 }
 
 function validUrl(s) {
