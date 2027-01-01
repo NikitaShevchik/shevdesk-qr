@@ -517,8 +517,21 @@ async function share() {
   if (navigator.share) {
     try { await navigator.share({ title: text, text, url: st.url }); return; } catch (e) { if (e.name === 'AbortError') return; }
   }
-  await navigator.clipboard.writeText(st.url);
-  $('err').textContent = 'Ссылка скопирована';
+  $('err').textContent = (await copyText(st.url)) ? 'Ссылка скопирована' : 'Не получилось скопировать: выдели ссылку вручную';
+}
+
+async function copyText(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch {}
+  const t = document.createElement('textarea');
+  t.value = text;
+  t.readOnly = true;
+  t.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.appendChild(t);
+  t.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  t.remove();
+  return ok;
 }
 
 function history() { try { return JSON.parse(store.get('sdqr:hist')) || []; } catch { return []; } }
